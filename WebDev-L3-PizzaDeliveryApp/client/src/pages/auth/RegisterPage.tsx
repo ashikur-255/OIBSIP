@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, Lock, Mail, Phone, User as UserIcon } from 'lucide-react';
-import { Button, Input } from '@/components/common';
+import { Button, GoogleAuthButton, Input } from '@/components/common';
 import { registerUserThunk } from '@/features/auth/authSlice';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { getPasswordStrength, isValidEmail, isValidPhone } from '@/utils/validators';
@@ -122,6 +122,8 @@ export function RegisterPage() {
           Create Account
         </Button>
       </form>
+
+      <GoogleAuthButton role="user" redirectTo="/menu" label="Sign up with Google" />
 
       <p className="text-center text-sm text-stone-600 dark:text-stone-400">
         Already have an account?{' '}

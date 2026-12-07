@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Lock, Mail, Sparkles } from 'lucide-react';
-import { Button, Input } from '@/components/common';
+import { Button, GoogleAuthButton, Input } from '@/components/common';
 import { clearAuthMessages, loginUserThunk } from '@/features/auth/authSlice';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { useToast } from '@/context';
@@ -121,6 +121,8 @@ export function LoginPage() {
           Sign In
         </Button>
       </form>
+
+      <GoogleAuthButton role="user" redirectTo={from} />
 
       <p className="text-center text-sm text-stone-600 dark:text-stone-400">
         New to Paradise of Pizza?{' '}

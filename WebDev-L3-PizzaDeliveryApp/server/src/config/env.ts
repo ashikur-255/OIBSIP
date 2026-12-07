@@ -31,6 +31,7 @@ export const env = {
   ADMIN_ALERT_EMAIL: process.env.ADMIN_ALERT_EMAIL ?? 'admin@fornoslice.com',
   RAZORPAY_KEY_ID: process.env.RAZORPAY_KEY_ID ?? '',
   RAZORPAY_KEY_SECRET: process.env.RAZORPAY_KEY_SECRET ?? '',
+  GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID ?? '',
   LOW_STOCK_THRESHOLD_DEFAULT: Number(process.env.LOW_STOCK_THRESHOLD_DEFAULT ?? 20),
   INVENTORY_JOB_INTERVAL_MS: Number(process.env.INVENTORY_JOB_INTERVAL_MS ?? 300000),
   AUTO_SEED_DEMO_DATA: (process.env.AUTO_SEED_DEMO_DATA ?? 'true').toLowerCase() !== 'false',

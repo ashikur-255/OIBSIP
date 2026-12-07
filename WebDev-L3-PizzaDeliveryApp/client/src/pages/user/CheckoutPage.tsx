@@ -20,7 +20,8 @@ import type { PaymentMethod, User } from '@/types';
 export function CheckoutPage() {
   const { actor } = useAuth();
   const user = actor?.role === 'user' ? (actor as User) : null;
-  const defaultAddress = user?.addresses?.[0];
+  const defaultAddress =
+    user?.addresses?.find((a) => a.isDefault) ?? user?.addresses?.[0];
 
   const { items, promoCode, totals, clear } = useCart();
   const { currentIntent, processing } = useAppSelector((s) => s.payments);

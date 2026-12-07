@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Eye, EyeOff, Lock, Mail, ShieldCheck, Sparkles } from 'lucide-react';
-import { Button, Input } from '@/components/common';
+import { Button, GoogleAuthButton, Input } from '@/components/common';
 import { clearAuthMessages, loginAdminThunk } from '@/features/auth/authSlice';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { useToast } from '@/context';
@@ -115,6 +115,8 @@ export function AdminLoginPage() {
           Enter Kitchen Console
         </Button>
       </form>
+
+      <GoogleAuthButton role="admin" redirectTo="/admin/dashboard" />
 
       <div className="flex items-center justify-between border-t border-stone-100 pt-4 text-xs text-stone-500 dark:border-stone-800">
         <span>JWT Role-Protected</span>

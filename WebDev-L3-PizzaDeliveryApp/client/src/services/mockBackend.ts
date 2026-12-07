@@ -959,7 +959,12 @@ export const mockBackend = {
 
   async updateUserProfile(
     userId: string,
-    updates: { name?: string; phone?: string; avatarUrl?: string }
+    updates: {
+      name?: string;
+      phone?: string;
+      avatarUrl?: string;
+      addresses?: User['addresses'];
+    }
   ): Promise<User> {
     await delay(150);
     const db = loadDb();
@@ -970,9 +975,44 @@ export const mockBackend = {
     if (typeof updates.avatarUrl === 'string') {
       user.avatarUrl = updates.avatarUrl.trim() || undefined;
     }
+    if (Array.isArray(updates.addresses)) {
+      user.addresses = updates.addresses;
+    }
     saveDb(db);
     const { password: _pwd, ...safeUser } = user;
     return safeUser;
+  },
+
+  async googleLoginUser(payload: {
+    email?: string;
+    name?: string;
+    avatarUrl?: string;
+  }): Promise<AuthResponse<User>> {
+    await delay();
+    const db = loadDb();
+    const email = (payload.email ?? 'ashikurr255@gmail.com').trim().toLowerCase();
+    let user = db.users.find((u) => u.email.toLowerCase() === email);
+    if (!user) {
+      user = {
+        id: `usr-${Date.now()}`,
+        name: payload.name?.trim() || email.split('@')[0],
+        email,
+        phone: '+1 (555) 000-0000',
+        password: 'GoogleOAuthUser!',
+        role: 'user',
+        isVerified: true,
+        avatarUrl: payload.avatarUrl,
+        addresses: [],
+        createdAt: nowIso(),
+      };
+      db.users.push(user);
+      saveDb(db);
+    }
+    const { password: _pwd, ...safeUser } = user;
+    return {
+      user: safeUser,
+      token: `mock-google-user-jwt-${user.id}-${Date.now()}`,
+    };
   },
 
   // ---- Auth (Admin) ----
@@ -989,6 +1029,21 @@ export const mockBackend = {
     return {
       user: safeAdmin,
       token: `mock-admin-jwt-${found.id}-${Date.now()}`,
+    };
+  },
+
+  async googleLoginAdmin(payload: { email?: string }): Promise<AuthResponse<Admin>> {
+    await delay();
+    const db = loadDb();
+    const email = (payload.email ?? '').trim().toLowerCase();
+    const found = db.admins.find((a) => a.email.toLowerCase() === email);
+    if (!found) {
+      throw new Error(`Google account "${email}" is not authorized as a Kitchen Admin.`);
+    }
+    const { password: _pwd, ...safeAdmin } = found;
+    return {
+      user: safeAdmin,
+      token: `mock-google-admin-jwt-${found.id}-${Date.now()}`,
     };
   },
 

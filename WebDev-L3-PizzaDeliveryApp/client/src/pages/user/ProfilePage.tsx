@@ -1,11 +1,20 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { Camera, CheckCircle2, MapPin, Trash2, User as UserIcon } from 'lucide-react';
-import { Badge, Button, Card, Input } from '@/components/common';
+import {
+  Camera,
+  CheckCircle2,
+  MapPin,
+  Pencil,
+  Plus,
+  Star,
+  Trash2,
+  User as UserIcon,
+} from 'lucide-react';
+import { Badge, Button, Card, Input, Modal } from '@/components/common';
 import { updateUserProfileThunk } from '@/features/auth/authSlice';
 import { useAuth } from '@/hooks';
 import { useToast } from '@/context';
 import { useAppDispatch } from '@/store';
-import type { User } from '@/types';
+import type { SavedAddress, User } from '@/types';
 
 function compressAvatarToDataUrl(file: File, maxSize = 320): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -54,6 +63,17 @@ export function ProfilePage() {
   const [name, setName] = useState(user?.name ?? '');
   const [phone, setPhone] = useState(user?.phone ?? '');
   const [avatarPreview, setAvatarPreview] = useState(user?.avatarUrl ?? '');
+
+  // Address modal state
+  const [addressModalOpen, setAddressModalOpen] = useState(false);
+  const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
+  const [addrLabel, setAddrLabel] = useState('Home');
+  const [addrStreet, setAddrStreet] = useState('');
+  const [addrApartment, setAddrApartment] = useState('');
+  const [addrCity, setAddrCity] = useState('Dhaka');
+  const [addrState, setAddrState] = useState('Dhaka');
+  const [addrZip, setAddrZip] = useState('1216');
+  const [addrDefault, setAddrDefault] = useState(true);
 
   if (!user) return null;
 
@@ -119,6 +139,91 @@ export function ProfilePage() {
         variant: 'error',
       });
     }
+  };
+
+  const openNewAddressModal = () => {
+    setEditingAddressId(null);
+    setAddrLabel('Home');
+    setAddrStreet('');
+    setAddrApartment('');
+    setAddrCity('Dhaka');
+    setAddrState('Dhaka');
+    setAddrZip('1216');
+    setAddrDefault(user.addresses.length === 0);
+    setAddressModalOpen(true);
+  };
+
+  const openEditAddressModal = (addr: SavedAddress) => {
+    setEditingAddressId(addr.id);
+    setAddrLabel(addr.label);
+    setAddrStreet(addr.street);
+    setAddrApartment(addr.apartment ?? '');
+    setAddrCity(addr.city);
+    setAddrState(addr.state);
+    setAddrZip(addr.zipCode);
+    setAddrDefault(Boolean(addr.isDefault));
+    setAddressModalOpen(true);
+  };
+
+  const persistAddresses = async (nextAddresses: SavedAddress[], successMsg: string) => {
+    const res = await dispatch(
+      updateUserProfileThunk({
+        userId: user.id,
+        updates: { addresses: nextAddresses },
+      })
+    );
+    if (updateUserProfileThunk.fulfilled.match(res)) {
+      showToast({ title: successMsg, variant: 'success' });
+    } else {
+      showToast({
+        title: 'Address update failed',
+        description: String(res.payload ?? 'Could not save address.'),
+        variant: 'error',
+      });
+    }
+  };
+
+  const handleSaveAddress = async (e: FormEvent) => {
+    e.preventDefault();
+    const newEntry: SavedAddress = {
+      id: editingAddressId ?? `addr-${Date.now()}`,
+      label: addrLabel.trim() || 'Home',
+      street: addrStreet.trim(),
+      apartment: addrApartment.trim() || undefined,
+      city: addrCity.trim(),
+      state: addrState.trim(),
+      zipCode: addrZip.trim(),
+      isDefault: addrDefault,
+    };
+
+    let updated = editingAddressId
+      ? user.addresses.map((a) => (a.id === editingAddressId ? newEntry : a))
+      : [...user.addresses, newEntry];
+
+    if (addrDefault) {
+      updated = updated.map((a) => ({ ...a, isDefault: a.id === newEntry.id }));
+    } else if (updated.length > 0 && !updated.some((a) => a.isDefault)) {
+      updated[0] = { ...updated[0], isDefault: true };
+    }
+
+    setAddressModalOpen(false);
+    await persistAddresses(
+      updated,
+      editingAddressId ? 'Address updated!' : 'New address added!'
+    );
+  };
+
+  const handleSetDefaultAddress = async (id: string) => {
+    const updated = user.addresses.map((a) => ({ ...a, isDefault: a.id === id }));
+    await persistAddresses(updated, 'Default delivery address updated');
+  };
+
+  const handleDeleteAddress = async (id: string) => {
+    let updated = user.addresses.filter((a) => a.id !== id);
+    if (updated.length > 0 && !updated.some((a) => a.isDefault)) {
+      updated = updated.map((a, idx) => (idx === 0 ? { ...a, isDefault: true } : a));
+    }
+    await persistAddresses(updated, 'Address removed');
   };
 
   const currentAvatar = avatarPreview || user.avatarUrl;
@@ -222,24 +327,82 @@ export function ProfilePage() {
         </Card>
 
         <Card className="p-6">
-          <div className="mb-4 flex items-center gap-2">
-            <MapPin className="h-5 w-5 text-orange-600" />
-            <h2 className="font-display text-lg font-bold">Saved Addresses</h2>
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <MapPin className="h-5 w-5 text-orange-600" />
+              <h2 className="font-display text-lg font-bold">Saved Addresses</h2>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={openNewAddressModal}
+              leftIcon={<Plus className="h-3.5 w-3.5" />}
+            >
+              Add Address
+            </Button>
           </div>
+
           {user.addresses.length === 0 ? (
-            <p className="text-sm text-stone-500">
-              No saved addresses yet. Addresses used at checkout are stored for faster ordering.
-            </p>
+            <div className="rounded-xl border border-dashed border-stone-200 p-5 text-center dark:border-stone-800">
+              <p className="text-sm text-stone-500">
+                No saved addresses yet. Add your home or office address for 1-click checkout.
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                className="mt-3"
+                onClick={openNewAddressModal}
+                leftIcon={<Plus className="h-3.5 w-3.5" />}
+              >
+                Add First Address
+              </Button>
+            </div>
           ) : (
             <div className="space-y-3">
               {user.addresses.map((addr) => (
                 <div
                   key={addr.id}
-                  className="rounded-xl border border-stone-200 p-3 text-xs dark:border-stone-800"
+                  className="rounded-xl border border-stone-200 p-3.5 text-xs dark:border-stone-800"
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-stone-900 dark:text-white">{addr.label}</span>
-                    {addr.isDefault && <Badge variant="orange">Default</Badge>}
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-stone-900 dark:text-white">
+                        {addr.label}
+                      </span>
+                      {addr.isDefault && <Badge variant="orange">Default</Badge>}
+                    </div>
+                    <div className="flex items-center gap-1">
+                      {!addr.isDefault && (
+                        <button
+                          type="button"
+                          onClick={() => handleSetDefaultAddress(addr.id)}
+                          className="cursor-pointer rounded-lg p-1.5 text-stone-400 hover:bg-amber-50 hover:text-amber-600 dark:hover:bg-stone-800"
+                          title="Set as default"
+                          aria-label={`Set ${addr.label} as default`}
+                        >
+                          <Star className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => openEditAddressModal(addr)}
+                        className="cursor-pointer rounded-lg p-1.5 text-stone-400 hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800"
+                        title="Edit address"
+                        aria-label={`Edit ${addr.label}`}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteAddress(addr.id)}
+                        className="cursor-pointer rounded-lg p-1.5 text-stone-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30"
+                        title="Delete address"
+                        aria-label={`Delete ${addr.label}`}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
                   <p className="mt-1 text-stone-600 dark:text-stone-400">
                     {addr.street}
@@ -254,6 +417,85 @@ export function ProfilePage() {
           )}
         </Card>
       </div>
+
+      {/* Add / Edit Address Modal */}
+      <Modal
+        isOpen={addressModalOpen}
+        onClose={() => setAddressModalOpen(false)}
+        title={editingAddressId ? 'Edit Delivery Address' : 'Add Delivery Address'}
+        subtitle="Automatically pre-filled at Checkout when marked as default."
+      >
+        <form onSubmit={handleSaveAddress} className="space-y-4">
+          <Input
+            label="Label (e.g. Home, Office)"
+            required
+            value={addrLabel}
+            onChange={(e) => setAddrLabel(e.target.value)}
+            placeholder="Home"
+          />
+          <Input
+            label="Street Address"
+            required
+            value={addrStreet}
+            onChange={(e) => setAddrStreet(e.target.value)}
+            placeholder="Mirpur-10, Road 4, House 12"
+          />
+          <div className="grid grid-cols-2 gap-3">
+            <Input
+              label="Apartment / Floor"
+              value={addrApartment}
+              onChange={(e) => setAddrApartment(e.target.value)}
+              placeholder="Flat 4B"
+            />
+            <Input
+              label="ZIP / Postal Code"
+              required
+              value={addrZip}
+              onChange={(e) => setAddrZip(e.target.value)}
+              placeholder="1216"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Input
+              label="City"
+              required
+              value={addrCity}
+              onChange={(e) => setAddrCity(e.target.value)}
+              placeholder="Dhaka"
+            />
+            <Input
+              label="State / Division"
+              required
+              value={addrState}
+              onChange={(e) => setAddrState(e.target.value)}
+              placeholder="Dhaka"
+            />
+          </div>
+
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={addrDefault}
+              onChange={(e) => setAddrDefault(e.target.checked)}
+              className="h-4 w-4 accent-orange-600"
+            />
+            Set as default delivery address
+          </label>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setAddressModalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" isLoading={loading}>
+              {editingAddressId ? 'Update Address' : 'Save Address'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

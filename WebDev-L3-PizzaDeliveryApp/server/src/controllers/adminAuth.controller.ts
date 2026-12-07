@@ -13,4 +13,9 @@ export const adminAuthController = {
     const admin = await authService.getAdminProfile(req.actor!.sub);
     sendSuccess(res, admin, 'Admin profile fetched');
   }),
+
+  googleLogin: asyncHandler(async (req: Request, res: Response) => {
+    const result = await authService.googleLoginAdmin(req.body);
+    sendSuccess(res, result, 'Admin signed in with Google');
+  }),
 };

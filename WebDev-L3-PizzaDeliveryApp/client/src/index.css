@@ -52,3 +52,50 @@
 .animate-sweet-progress {
   animation: sweetShrink 3.6s linear forwards;
 }
+
+@keyframes bikeRide {
+  0%, 100% {
+    transform: translateX(-10px) translateY(0px);
+  }
+  25% {
+    transform: translateX(6px) translateY(-3px);
+  }
+  50% {
+    transform: translateX(14px) translateY(0px);
+  }
+  75% {
+    transform: translateX(2px) translateY(-2.5px);
+  }
+}
+
+@keyframes roadScroll {
+  0% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: 48;
+  }
+}
+
+@keyframes windDash {
+  0%, 100% {
+    opacity: 0.25;
+    transform: translateX(0px);
+  }
+  50% {
+    opacity: 0.9;
+    transform: translateX(-10px);
+  }
+}
+
+.animate-bike-ride {
+  animation: bikeRide 2.6s ease-in-out infinite;
+}
+
+.animate-road-scroll {
+  animation: roadScroll 0.8s linear infinite;
+}
+
+.animate-wind-dash {
+  animation: windDash 1.2s ease-in-out infinite;
+}

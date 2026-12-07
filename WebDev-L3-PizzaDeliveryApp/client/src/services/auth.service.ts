@@ -69,12 +69,30 @@ export const authService = {
 
   async updateProfile(
     userId: string,
-    updates: { name?: string; phone?: string; avatarUrl?: string }
+    updates: {
+      name?: string;
+      phone?: string;
+      avatarUrl?: string;
+      addresses?: User['addresses'];
+    }
   ): Promise<User> {
     if (USE_MOCK_API) {
       return mockBackend.updateUserProfile(userId, updates);
     }
     const res = await apiClient.patch<ApiResponse<User>>('/auth/profile', updates);
+    return res.data.data;
+  },
+
+  async googleLogin(payload: {
+    credential?: string;
+    email?: string;
+    name?: string;
+    avatarUrl?: string;
+  }): Promise<AuthResponse<User>> {
+    if (USE_MOCK_API) {
+      return mockBackend.googleLoginUser(payload);
+    }
+    const res = await apiClient.post<ApiResponse<AuthResponse<User>>>('/auth/google', payload);
     return res.data.data;
   },
 };

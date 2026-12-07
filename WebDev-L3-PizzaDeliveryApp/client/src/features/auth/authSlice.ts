@@ -104,11 +104,47 @@ export const updateUserProfileThunk = createAsyncThunk(
     {
       userId,
       updates,
-    }: { userId: string; updates: { name?: string; phone?: string; avatarUrl?: string } },
+    }: {
+      userId: string;
+      updates: {
+        name?: string;
+        phone?: string;
+        avatarUrl?: string;
+        addresses?: User['addresses'];
+      };
+    },
     { rejectWithValue }
   ) => {
     try {
       return await authService.updateProfile(userId, updates);
+    } catch (err) {
+      return rejectWithValue((err as Error).message);
+    }
+  }
+);
+
+export const googleLoginUserThunk = createAsyncThunk(
+  'auth/googleLoginUser',
+  async (
+    payload: { credential?: string; email?: string; name?: string; avatarUrl?: string },
+    { rejectWithValue }
+  ) => {
+    try {
+      return await authService.googleLogin(payload);
+    } catch (err) {
+      return rejectWithValue((err as Error).message);
+    }
+  }
+);
+
+export const googleLoginAdminThunk = createAsyncThunk(
+  'auth/googleLoginAdmin',
+  async (
+    payload: { credential?: string; email?: string; name?: string; avatarUrl?: string },
+    { rejectWithValue }
+  ) => {
+    try {
+      return await adminAuthService.googleLogin(payload);
     } catch (err) {
       return rejectWithValue((err as Error).message);
     }
@@ -240,6 +276,34 @@ const authSlice = createSlice({
       .addCase(updateUserProfileThunk.rejected, (state, action) => {
         state.loading = false;
         state.error = (action.payload as string) ?? 'Could not update profile';
+      })
+      .addCase(googleLoginUserThunk.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(googleLoginUserThunk.fulfilled, (state, action) => {
+        state.loading = false;
+        state.actor = action.payload.user;
+        state.token = action.payload.token;
+        persistSession(action.payload.user, action.payload.token);
+      })
+      .addCase(googleLoginUserThunk.rejected, (state, action) => {
+        state.loading = false;
+        state.error = (action.payload as string) ?? 'Google sign in failed';
+      })
+      .addCase(googleLoginAdminThunk.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(googleLoginAdminThunk.fulfilled, (state, action) => {
+        state.loading = false;
+        state.actor = action.payload.user as Admin;
+        state.token = action.payload.token;
+        persistSession(action.payload.user, action.payload.token);
+      })
+      .addCase(googleLoginAdminThunk.rejected, (state, action) => {
+        state.loading = false;
+        state.error = (action.payload as string) ?? 'Admin Google sign in failed';
       });
   },
 });

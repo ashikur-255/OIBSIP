@@ -38,4 +38,9 @@ export const authController = {
     const user = await authService.updateUserProfile(req.actor!.sub, req.body);
     sendSuccess(res, user, 'Profile updated');
   }),
+
+  googleLogin: asyncHandler(async (req: Request, res: Response) => {
+    const result = await authService.googleLoginUser(req.body);
+    sendSuccess(res, result, 'Signed in with Google');
+  }),
 };

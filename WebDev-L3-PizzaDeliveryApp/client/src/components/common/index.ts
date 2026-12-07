@@ -1,4 +1,5 @@
 export * from './BrandLogo';
+export * from './GoogleAuthButton';
 export * from './Button';
 export * from './Input';
 export * from './Badge';

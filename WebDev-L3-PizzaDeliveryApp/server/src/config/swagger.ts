@@ -241,6 +241,28 @@ export const swaggerSpec = {
         },
       },
     },
+    '/auth/google': {
+      post: {
+        tags: ['Customer Auth'],
+        summary: 'Customer sign in with Google',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  credential: { type: 'string' },
+                  email: { type: 'string', format: 'email' },
+                  name: { type: 'string' },
+                },
+              },
+            },
+          },
+        },
+        responses: { '200': { description: 'Authenticated customer user & JWT token' } },
+      },
+    },
     '/auth/verify-email/{token}': {
       get: {
         tags: ['Customer Auth'],
