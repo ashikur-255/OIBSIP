@@ -80,7 +80,18 @@ git clone https://github.com/ashikur-255/OIBSIP.git
 cd OIBSIP
 ```
 
-### 2. Install Dependencies
+### Option A: Run Everything with Docker (Recommended — 1 Command)
+Anyone can clone and launch the **Client (`http://localhost:5173`)**, **API & Swagger (`http://localhost:5000/api/v1/docs`)**, and **MongoDB** with one command:
+```bash
+docker compose up --build
+```
+To stop containers:
+```bash
+docker compose down
+```
+
+### Option B: Run Locally Without Docker
+#### 2. Install Dependencies
 ```bash
 npm --prefix client install
 npm --prefix server install
@@ -121,6 +132,15 @@ npm run seed:admin        # Seed admin account manually
 
 - **Customer**: `elena@fornoslice.com` / `Password123!`
 - **Admin**: `admin@fornoslice.com` / `AdminPassword123!`
+
+---
+
+## CI/CD Pipeline
+
+Configured via GitHub Actions in [.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml):
+- **Client CI**: Runs `npm ci`, `eslint`, `tsc --noEmit`, and `vite build` on every push & PR to `main`.
+- **Server CI**: Runs `npm ci`, `eslint`, `tsc --noEmit`, and `tsc` build on every push & PR to `main`.
+- **Docker Build & Publish**: Builds multi-stage `client` and `server` images and publishes them to GitHub Container Registry (`ghcr.io`) on pushes to `main`.
 
 ---
 

@@ -1,0 +1,52 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: paradise-pizza-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: paradise-pizza-server
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      MONGO_URI: ${MONGO_URI:-mongodb://mongo:27017/forno_slice_pizza}
+      CLIENT_URL: http://localhost:5173
+      JWT_SECRET: ${JWT_SECRET:-paradise_of_pizza_docker_jwt_secret_key_2026}
+      JWT_EXPIRES_IN: 7d
+      AUTO_SEED_DEMO_DATA: "true"
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: /api/v1
+        VITE_SOCKET_URL: ""
+        VITE_USE_MOCK_API: "false"
+    container_name: paradise-pizza-client
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      - server
+
+volumes:
+  mongo_data:
