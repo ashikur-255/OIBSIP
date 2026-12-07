@@ -3,7 +3,11 @@ import { Link } from 'react-router-dom';
 import { AlertTriangle, ChefHat, ClipboardList, DollarSign, Pizza } from 'lucide-react';
 import { Button, Spinner } from '@/components/common';
 import { LowStockAlertBanner, OrderQueueTable, StatsCard } from '@/components/admin';
-import { fetchAllOrdersThunk, updateOrderStatusThunk } from '@/features/orders/orderSlice';
+import {
+  cancelOrderThunk,
+  fetchAllOrdersThunk,
+  updateOrderStatusThunk,
+} from '@/features/orders/orderSlice';
 import { fetchInventoryThunk } from '@/features/inventory/inventorySlice';
 import { fetchPizzasThunk } from '@/features/pizza/pizzaSlice';
 import { useToast } from '@/context';
@@ -38,6 +42,26 @@ export function AdminDashboardPage() {
         title: `Order ${res.payload.orderNumber} updated`,
         description: `Moved to ${status.replace(/_/g, ' ')}`,
         variant: 'success',
+      });
+    }
+  };
+
+  const handleCancelOrder = async (orderId: string) => {
+    const res = await dispatch(
+      cancelOrderThunk({ orderId, reason: 'Cancelled by kitchen admin' })
+    );
+    if (cancelOrderThunk.fulfilled.match(res)) {
+      dispatch(fetchInventoryThunk());
+      showToast({
+        title: `Order ${res.payload.orderNumber} Cancelled`,
+        description: 'Order cancelled and deducted stock restored.',
+        variant: 'info',
+      });
+    } else {
+      showToast({
+        title: 'Cannot cancel order',
+        description: String(res.payload ?? 'Orders sent to delivery cannot be cancelled.'),
+        variant: 'error',
       });
     }
   };
@@ -110,7 +134,11 @@ export function AdminDashboardPage() {
         {ordersLoading && allOrders.length === 0 ? (
           <Spinner label="Loading kitchen queue..." />
         ) : (
-          <OrderQueueTable orders={allOrders.slice(0, 6)} onStatusChange={handleStatusChange} />
+          <OrderQueueTable
+            orders={allOrders.slice(0, 6)}
+            onStatusChange={handleStatusChange}
+            onCancelOrder={handleCancelOrder}
+          />
         )}
       </div>
     </div>

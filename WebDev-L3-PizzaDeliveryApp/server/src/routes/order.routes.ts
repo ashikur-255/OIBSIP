@@ -12,6 +12,7 @@ router.get('/my-orders', requireRole('user'), orderController.getMyOrders);
 
 router.get('/', requireRole('admin'), orderController.getAll);
 router.get('/:id', requireRole('user', 'admin'), orderController.getById);
+router.post('/:id/cancel', requireRole('user', 'admin'), orderController.cancel);
 router.patch(
   '/:id/status',
   requireRole('admin'),

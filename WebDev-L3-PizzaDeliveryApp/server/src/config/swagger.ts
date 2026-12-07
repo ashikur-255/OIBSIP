@@ -497,6 +497,18 @@ export const swaggerSpec = {
         responses: { '200': { description: 'Order object' }, '404': { description: 'Not found' } },
       },
     },
+    '/orders/{id}/cancel': {
+      post: {
+        tags: ['Orders'],
+        summary: 'Cancel an order before it is sent to delivery (User or Admin)',
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: 'Order cancelled & stock restored' },
+          '400': { description: 'Cannot cancel after Sent to Delivery' },
+        },
+      },
+    },
     '/orders/{id}/status': {
       patch: {
         tags: ['Orders'],

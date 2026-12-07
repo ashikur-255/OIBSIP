@@ -70,6 +70,21 @@ export const pizzaService = {
       ...payload,
       slug,
     });
+
+    // Replenish matching base/sauce/cheese stock when admin adds a new pizza product
+    const ingredientNames = [
+      payload.defaultIngredients.base,
+      payload.defaultIngredients.sauce,
+      payload.defaultIngredients.cheese,
+    ].filter(Boolean);
+
+    if (ingredientNames.length > 0) {
+      await Inventory.updateMany(
+        { name: { $in: ingredientNames } },
+        { $inc: { stock: 20 }, $set: { lastRestockedAt: new Date() } }
+      );
+    }
+
     return created.toJSON();
   },
 

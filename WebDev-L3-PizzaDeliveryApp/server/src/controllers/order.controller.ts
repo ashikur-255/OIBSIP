@@ -33,4 +33,13 @@ export const orderController = {
     );
     sendSuccess(res, updated, 'Order status updated');
   }),
+
+  cancel: asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const cancelled = await orderService.cancelOrder(
+      req.params.id,
+      req.actor!,
+      req.body?.reason
+    );
+    sendSuccess(res, cancelled, 'Order cancelled successfully');
+  }),
 };

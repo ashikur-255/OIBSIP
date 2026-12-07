@@ -1,9 +1,14 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, MapPin, Play, Radio } from 'lucide-react';
+import { ArrowLeft, Ban, MapPin, Play, Radio } from 'lucide-react';
 import { Badge, Button, Card, Spinner } from '@/components/common';
 import { OrderStatusTracker } from '@/components/order';
-import { fetchOrderByIdThunk, updateOrderStatusThunk } from '@/features/orders/orderSlice';
+import {
+  cancelOrderThunk,
+  fetchOrderByIdThunk,
+  updateOrderStatusThunk,
+} from '@/features/orders/orderSlice';
+import { useToast } from '@/context';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { formatCurrency } from '@/utils/currency';
 import { formatDateTime } from '@/utils/date';
@@ -13,6 +18,8 @@ export function OrderTrackingPage() {
   const { id = '' } = useParams();
   const dispatch = useAppDispatch();
   const { activeOrder, loading, error } = useAppSelector((s) => s.orders);
+  const { showToast } = useToast();
+  const [cancelling, setCancelling] = useState(false);
 
   useEffect(() => {
     if (id) {
@@ -34,6 +41,34 @@ export function OrderTrackingPage() {
     );
   };
 
+  const handleCancelOrder = async () => {
+    if (!activeOrder) return;
+    setCancelling(true);
+    try {
+      const res = await dispatch(
+        cancelOrderThunk({
+          orderId: activeOrder.id,
+          reason: 'Cancelled by customer prior to dispatch',
+        })
+      );
+      if (cancelOrderThunk.fulfilled.match(res)) {
+        showToast({
+          title: `Order ${activeOrder.orderNumber} Cancelled`,
+          description: 'Your order has been cancelled and stock has been restored.',
+          variant: 'info',
+        });
+      } else {
+        showToast({
+          title: 'Cannot cancel order',
+          description: String(res.payload ?? 'Order is already out for delivery.'),
+          variant: 'error',
+        });
+      }
+    } finally {
+      setCancelling(false);
+    }
+  };
+
   if (loading && !activeOrder) {
     return <Spinner label="Connecting to live kitchen feed..." />;
   }
@@ -52,6 +87,10 @@ export function OrderTrackingPage() {
 
   const canAdvanceDemo =
     USE_MOCK_API && activeOrder.status !== 'DELIVERED' && activeOrder.status !== 'CANCELLED';
+  const canCancel =
+    activeOrder.status === 'ORDER_RECEIVED' || activeOrder.status === 'IN_KITCHEN';
+  const isLockedForCancel =
+    activeOrder.status === 'SENT_TO_DELIVERY' || activeOrder.status === 'DELIVERED';
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6 lg:px-8">
@@ -75,20 +114,40 @@ export function OrderTrackingPage() {
             Placed {formatDateTime(activeOrder.createdAt)} •{' '}
             {activeOrder.status === 'DELIVERED'
               ? 'Delivered'
-              : `Estimated arrival in ~${activeOrder.estimatedDeliveryMinutes} mins`}
+              : activeOrder.status === 'CANCELLED'
+                ? 'Cancelled'
+                : `Estimated arrival in ~${activeOrder.estimatedDeliveryMinutes} mins`}
           </p>
         </div>
 
-        {canAdvanceDemo && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleAdvanceDemoStage}
-            leftIcon={<Play className="h-3.5 w-3.5 text-orange-600" />}
-          >
-            Simulate Next Kitchen Stage
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {canCancel && (
+            <Button
+              variant="danger"
+              size="sm"
+              isLoading={cancelling}
+              onClick={handleCancelOrder}
+              leftIcon={<Ban className="h-3.5 w-3.5" />}
+            >
+              Cancel Order
+            </Button>
+          )}
+          {isLockedForCancel && (
+            <span className="rounded-xl border border-stone-200 bg-stone-100 px-3 py-1.5 text-xs font-semibold text-stone-500 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-400">
+              Cancellation locked (out for delivery)
+            </span>
+          )}
+          {canAdvanceDemo && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleAdvanceDemoStage}
+              leftIcon={<Play className="h-3.5 w-3.5 text-orange-600" />}
+            >
+              Simulate Next Kitchen Stage
+            </Button>
+          )}
+        </div>
       </div>
 
       <OrderStatusTracker order={activeOrder} />

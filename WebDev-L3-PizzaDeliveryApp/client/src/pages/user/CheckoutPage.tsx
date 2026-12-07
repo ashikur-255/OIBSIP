@@ -4,6 +4,7 @@ import { Building2, CreditCard, MapPin, ShieldCheck, Smartphone } from 'lucide-r
 import { Button, Card, EmptyState, Input } from '@/components/common';
 import { PaymentModal } from '@/components/order';
 import { createOrderThunk } from '@/features/orders/orderSlice';
+import { fetchBuilderIngredientsThunk } from '@/features/pizza/pizzaSlice';
 import {
   createPaymentIntentThunk,
   resetPaymentState,
@@ -86,6 +87,7 @@ export function CheckoutPage() {
     if (createOrderThunk.fulfilled.match(orderRes)) {
       clear();
       dispatch(resetPaymentState());
+      dispatch(fetchBuilderIngredientsThunk());
       setPaymentModalOpen(false);
       showToast({
         title: `Order ${orderRes.payload.orderNumber} Confirmed!`,

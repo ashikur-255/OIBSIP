@@ -187,6 +187,9 @@ export const orderService = {
       paymentId: payment.id,
       paymentStatus: payment.method === 'CASH_ON_DELIVERY' ? 'PENDING' : 'PAID',
       estimatedDeliveryMinutes: 28,
+      deductedIngredients: Array.from(deductionCounts.entries()).map(
+        ([ingredientId, quantity]) => ({ ingredientId, quantity })
+      ),
       timeline: [
         {
           status: 'ORDER_RECEIVED',
@@ -233,9 +236,76 @@ export const orderService = {
     return orders.map((o) => o.toJSON());
   },
 
-  async updateOrderStatus(orderId: string, status: OrderStatus, note?: string) {
+  async cancelOrder(
+    orderId: string,
+    actor: { sub: string; role: 'user' | 'admin' },
+    reason?: string
+  ) {
     const order = await Order.findById(orderId);
     if (!order) throw new AppError('Order not found', 404);
+
+    if (actor.role !== 'admin' && order.userId !== actor.sub) {
+      throw new AppError('You do not have permission to cancel this order.', 403);
+    }
+
+    if (
+      order.status === 'SENT_TO_DELIVERY' ||
+      order.status === 'DELIVERED' ||
+      order.status === 'CANCELLED'
+    ) {
+      throw new AppError(
+        'Orders cannot be cancelled once sent to delivery or delivered.',
+        400
+      );
+    }
+
+    // Restore previously deducted stock
+    if (order.deductedIngredients && order.deductedIngredients.length > 0) {
+      await Promise.all(
+        order.deductedIngredients.map((entry) =>
+          Inventory.findByIdAndUpdate(entry.ingredientId, {
+            $inc: { stock: entry.quantity },
+          })
+        )
+      );
+    }
+
+    order.status = 'CANCELLED';
+    order.estimatedDeliveryMinutes = 0;
+    if (order.paymentStatus === 'PAID') {
+      order.paymentStatus = 'REFUNDED';
+    }
+    order.timeline.push({
+      status: 'CANCELLED',
+      timestamp: new Date(),
+      note:
+        reason ||
+        (actor.role === 'admin' ? 'Cancelled by kitchen admin' : 'Cancelled by customer'),
+    });
+
+    await order.save();
+    const orderJson = order.toJSON();
+    emitOrderStatusUpdated(
+      orderJson as { id: string; userId: string; [key: string]: unknown }
+    );
+
+    const allInventory = await Inventory.find();
+    const alerts = buildLowStockAlerts(allInventory);
+    emitLowStockAlerts(alerts);
+
+    return orderJson;
+  },
+
+  async updateOrderStatus(orderId: string, status: OrderStatus, note?: string) {
+    if (status === 'CANCELLED') {
+      return this.cancelOrder(orderId, { sub: 'admin', role: 'admin' }, note);
+    }
+
+    const order = await Order.findById(orderId);
+    if (!order) throw new AppError('Order not found', 404);
+    if (order.status === 'CANCELLED') {
+      throw new AppError('Cancelled orders cannot be transitioned.', 400);
+    }
 
     order.status = status;
     if (status === 'DELIVERED') {

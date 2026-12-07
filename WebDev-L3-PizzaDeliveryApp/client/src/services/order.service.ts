@@ -62,4 +62,14 @@ export const orderService = {
     });
     return res.data.data;
   },
+
+  async cancelOrder(orderId: string, reason?: string): Promise<Order> {
+    if (USE_MOCK_API) {
+      return mockBackend.cancelOrder(orderId, reason);
+    }
+    const res = await apiClient.post<ApiResponse<Order>>(`/orders/${orderId}/cancel`, {
+      reason,
+    });
+    return res.data.data;
+  },
 };

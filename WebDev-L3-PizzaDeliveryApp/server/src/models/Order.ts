@@ -60,6 +60,7 @@ export interface IOrder extends Document {
   paymentStatus: 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED';
   estimatedDeliveryMinutes: number;
   timeline: IOrderTimelineEntry[];
+  deductedIngredients?: { ingredientId: string; quantity: number }[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -143,6 +144,16 @@ const OrderSchema = new Schema<IOrder>(
     },
     estimatedDeliveryMinutes: { type: Number, default: 28 },
     timeline: { type: [TimelineSchema], default: [] },
+    deductedIngredients: {
+      type: [
+        {
+          ingredientId: { type: String, required: true },
+          quantity: { type: Number, required: true, min: 1 },
+        },
+      ],
+      default: [],
+      _id: false,
+    },
   },
   {
     timestamps: true,

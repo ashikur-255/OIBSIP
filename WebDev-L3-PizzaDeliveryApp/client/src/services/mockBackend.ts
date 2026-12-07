@@ -1220,6 +1220,53 @@ export const mockBackend = {
     return order;
   },
 
+  async cancelOrder(orderId: string, reason?: string): Promise<Order> {
+    await delay(180);
+    const db = loadDb();
+    const order = db.orders.find((o) => o.id === orderId);
+    if (!order) throw new Error('Order not found');
+    if (
+      order.status === 'SENT_TO_DELIVERY' ||
+      order.status === 'DELIVERED' ||
+      order.status === 'CANCELLED'
+    ) {
+      throw new Error('Orders cannot be cancelled once sent to delivery or delivered.');
+    }
+
+    const timestamp = nowIso();
+    // Restore stock for custom pizzas
+    for (const item of order.items) {
+      if (item.type === 'CUSTOM' && item.customConfig) {
+        const idsToRestore = [
+          item.customConfig.baseId,
+          item.customConfig.sauceId,
+          item.customConfig.cheeseId,
+          ...item.customConfig.veggieIds,
+          ...item.customConfig.meatIds,
+        ];
+        for (const ingId of idsToRestore) {
+          const inv = db.inventory.find((i) => i.id === ingId);
+          if (inv) {
+            inv.stock += item.quantity;
+            inv.updatedAt = timestamp;
+          }
+        }
+      }
+    }
+
+    order.status = 'CANCELLED';
+    order.estimatedDeliveryMinutes = 0;
+    if (order.paymentStatus === 'PAID') order.paymentStatus = 'REFUNDED';
+    order.updatedAt = timestamp;
+    order.timeline.push({
+      status: 'CANCELLED',
+      timestamp,
+      note: reason || 'Order cancelled',
+    });
+    saveDb(db);
+    return order;
+  },
+
   // ---- Inventory ----
   async getInventory(): Promise<{ items: InventoryItem[]; alerts: StockAlert[] }> {
     await delay(150);

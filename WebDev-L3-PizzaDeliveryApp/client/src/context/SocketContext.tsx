@@ -66,6 +66,10 @@ export function SocketProvider({ children }: { children: ReactNode }) {
             title: `Order ${order.orderNumber} Delivered!`,
             description: 'Enjoy your Paradise of Pizza order. Buon appetito!',
           },
+          CANCELLED: {
+            title: `Order ${order.orderNumber} Cancelled`,
+            description: 'This order was cancelled before dispatch and stock was restored.',
+          },
         };
         const msg = statusMessages[order.status] ?? {
           title: `Order ${order.orderNumber} Updated`,

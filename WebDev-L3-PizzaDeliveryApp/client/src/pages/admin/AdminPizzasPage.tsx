@@ -9,6 +9,7 @@ import {
   fetchPizzasThunk,
   updatePizzaThunk,
 } from '@/features/pizza/pizzaSlice';
+import { fetchInventoryThunk } from '@/features/inventory/inventorySlice';
 import { useToast } from '@/context';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { formatCurrency } from '@/utils/currency';
@@ -35,7 +36,12 @@ export function AdminPizzasPage() {
       showToast({ title: `${payload.name} updated`, variant: 'success' });
     } else {
       await dispatch(createPizzaThunk(payload));
-      showToast({ title: `${payload.name} added to menu`, variant: 'success' });
+      dispatch(fetchInventoryThunk());
+      showToast({
+        title: `${payload.name} added to menu`,
+        description: 'Signature pizza published and matching ingredient stock restocked (+20).',
+        variant: 'success',
+      });
     }
   };
 

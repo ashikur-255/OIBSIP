@@ -2,7 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { ClipboardList } from 'lucide-react';
 import { EmptyState, Spinner } from '@/components/common';
 import { OrderQueueTable } from '@/components/admin';
-import { fetchAllOrdersThunk, updateOrderStatusThunk } from '@/features/orders/orderSlice';
+import {
+  cancelOrderThunk,
+  fetchAllOrdersThunk,
+  updateOrderStatusThunk,
+} from '@/features/orders/orderSlice';
+import { fetchInventoryThunk } from '@/features/inventory/inventorySlice';
 import { useToast } from '@/context';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { cn } from '@/utils/cn';
@@ -14,6 +19,7 @@ const FILTERS: { value: OrderStatus | 'ALL'; label: string }[] = [
   { value: 'IN_KITCHEN', label: 'In Kitchen' },
   { value: 'SENT_TO_DELIVERY', label: 'Sent to Delivery' },
   { value: 'DELIVERED', label: 'Delivered' },
+  { value: 'CANCELLED', label: 'Cancelled' },
 ];
 
 export function AdminOrdersPage() {
@@ -38,6 +44,26 @@ export function AdminOrdersPage() {
         title: `Order ${res.payload.orderNumber} updated`,
         description: `Status changed to ${status.replace(/_/g, ' ')}`,
         variant: 'success',
+      });
+    }
+  };
+
+  const handleCancelOrder = async (orderId: string) => {
+    const res = await dispatch(
+      cancelOrderThunk({ orderId, reason: 'Cancelled by kitchen admin' })
+    );
+    if (cancelOrderThunk.fulfilled.match(res)) {
+      dispatch(fetchInventoryThunk());
+      showToast({
+        title: `Order ${res.payload.orderNumber} Cancelled`,
+        description: 'Order cancelled and stock restored.',
+        variant: 'info',
+      });
+    } else {
+      showToast({
+        title: 'Cannot cancel order',
+        description: String(res.payload ?? 'Orders sent to delivery cannot be cancelled.'),
+        variant: 'error',
       });
     }
   };
@@ -80,7 +106,11 @@ export function AdminOrdersPage() {
           description="Select another stage filter or wait for incoming customer orders."
         />
       ) : (
-        <OrderQueueTable orders={filtered} onStatusChange={handleStatusChange} />
+        <OrderQueueTable
+          orders={filtered}
+          onStatusChange={handleStatusChange}
+          onCancelOrder={handleCancelOrder}
+        />
       )}
     </div>
   );

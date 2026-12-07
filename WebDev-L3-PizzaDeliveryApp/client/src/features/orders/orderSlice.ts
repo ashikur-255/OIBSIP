@@ -92,6 +92,22 @@ export const updateOrderStatusThunk = createAsyncThunk(
   }
 );
 
+export const cancelOrderThunk = createAsyncThunk(
+  'orders/cancel',
+  async (
+    { orderId, reason }: { orderId: string; reason?: string },
+    { rejectWithValue }
+  ) => {
+    try {
+      const cancelled = await orderService.cancelOrder(orderId, reason);
+      socketService.emitLocal('order:statusUpdated', cancelled);
+      return cancelled;
+    } catch (err) {
+      return rejectWithValue((err as Error).message);
+    }
+  }
+);
+
 function upsertOrderInList(list: Order[], order: Order): Order[] {
   const idx = list.findIndex((o) => o.id === order.id);
   if (idx === -1) return [order, ...list];
@@ -163,6 +179,15 @@ const orderSlice = createSlice({
         state.allOrders = action.payload;
       })
       .addCase(updateOrderStatusThunk.fulfilled, (state, action) => {
+        state.myOrders = state.myOrders.map((o) =>
+          o.id === action.payload.id ? action.payload : o
+        );
+        state.allOrders = upsertOrderInList(state.allOrders, action.payload);
+        if (state.activeOrder?.id === action.payload.id) {
+          state.activeOrder = action.payload;
+        }
+      })
+      .addCase(cancelOrderThunk.fulfilled, (state, action) => {
         state.myOrders = state.myOrders.map((o) =>
           o.id === action.payload.id ? action.payload : o
         );

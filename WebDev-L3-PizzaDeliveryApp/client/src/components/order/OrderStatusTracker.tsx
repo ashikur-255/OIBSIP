@@ -1,4 +1,4 @@
-import { Check, ChefHat, ClipboardCheck, Home, Truck } from 'lucide-react';
+import { Check, ChefHat, ClipboardCheck, Home, Truck, XCircle } from 'lucide-react';
 import { ORDER_STATUS_FLOW } from '@/utils/constants';
 import { formatDateTime } from '@/utils/date';
 import { cn } from '@/utils/cn';
@@ -13,6 +13,31 @@ const STATUS_ICONS: Record<OrderStatus, typeof ClipboardCheck> = {
 };
 
 export function OrderStatusTracker({ order }: { order: Order }) {
+  if (order.status === 'CANCELLED') {
+    const cancelEntry = order.timeline.find((t) => t.status === 'CANCELLED');
+    return (
+      <div className="flex items-start gap-4 rounded-2xl border border-red-200 bg-red-50/80 p-5 dark:border-red-900/60 dark:bg-red-950/30">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-600 text-white">
+          <XCircle className="h-6 w-6" />
+        </div>
+        <div>
+          <h3 className="font-display text-lg font-bold text-red-900 dark:text-red-200">
+            Order Cancelled
+          </h3>
+          <p className="mt-0.5 text-sm text-red-700 dark:text-red-300">
+            {cancelEntry?.note || 'This order was cancelled before dispatch and stock was restored.'}
+          </p>
+          {cancelEntry && (
+            <p className="mt-1.5 text-xs font-semibold text-red-600 dark:text-red-400">
+              Cancelled {formatDateTime(cancelEntry.timestamp)}
+              {order.paymentStatus === 'REFUNDED' && ' • Payment Refunded'}
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   const activeIdx = ORDER_STATUS_FLOW.findIndex((s) => s.status === order.status);
 
   return (
