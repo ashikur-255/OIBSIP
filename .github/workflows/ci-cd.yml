@@ -16,14 +16,14 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: client
+        working-directory: WebDev-L3-PizzaDeliveryApp/client
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: client/package-lock.json
+          cache-dependency-path: WebDev-L3-PizzaDeliveryApp/client/package-lock.json
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
@@ -34,14 +34,14 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: server
+        working-directory: WebDev-L3-PizzaDeliveryApp/server
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: server/package-lock.json
+          cache-dependency-path: WebDev-L3-PizzaDeliveryApp/server/package-lock.json
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
@@ -68,7 +68,7 @@ jobs:
       - name: Build (and Push) Client Image
         uses: docker/build-push-action@v6
         with:
-          context: ./client
+          context: ./WebDev-L3-PizzaDeliveryApp/client
           push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           tags: |
             ghcr.io/${{ github.repository_owner }}/paradise-pizza-client:latest
@@ -79,7 +79,7 @@ jobs:
       - name: Build (and Push) Server Image
         uses: docker/build-push-action@v6
         with:
-          context: ./server
+          context: ./WebDev-L3-PizzaDeliveryApp/server
           push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           tags: |
             ghcr.io/${{ github.repository_owner }}/paradise-pizza-server:latest
