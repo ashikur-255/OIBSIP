@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CreditCard, MapPin, ShieldCheck, Smartphone } from 'lucide-react';
+import { Building2, CreditCard, MapPin, ShieldCheck, Smartphone } from 'lucide-react';
 import { Button, Card, EmptyState, Input } from '@/components/common';
 import { PaymentModal } from '@/components/order';
 import { createOrderThunk } from '@/features/orders/orderSlice';
@@ -220,11 +220,32 @@ export function CheckoutPage() {
 
           <Card className="space-y-4 p-6">
             <h2 className="font-display text-xl font-bold">Payment Method</h2>
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               {[
-                { id: 'RAZORPAY_UPI', label: 'Razorpay UPI', icon: Smartphone },
-                { id: 'CARD', label: 'Credit / Debit Card', icon: CreditCard },
-                { id: 'CASH_ON_DELIVERY', label: 'Cash on Delivery', icon: ShieldCheck },
+                {
+                  id: 'RAZORPAY_UPI',
+                  label: 'Razorpay UPI',
+                  hint: 'Instant GPay / PhonePe / UPI',
+                  icon: Smartphone,
+                },
+                {
+                  id: 'CARD',
+                  label: 'Credit / Debit Card',
+                  hint: 'Visa, Mastercard, Amex',
+                  icon: CreditCard,
+                },
+                {
+                  id: 'NET_BANKING',
+                  label: 'Net Banking',
+                  hint: 'Direct bank transfer',
+                  icon: Building2,
+                },
+                {
+                  id: 'CASH_ON_DELIVERY',
+                  label: 'Cash on Delivery',
+                  hint: 'Pay courier at your door',
+                  icon: ShieldCheck,
+                },
               ].map((opt) => {
                 const Icon = opt.icon;
                 const active = method === opt.id;
@@ -234,14 +255,19 @@ export function CheckoutPage() {
                     type="button"
                     onClick={() => setMethod(opt.id as PaymentMethod)}
                     className={cn(
-                      'flex cursor-pointer flex-col items-start gap-2 rounded-2xl border p-4 text-left transition',
+                      'flex cursor-pointer items-start gap-3 rounded-2xl border p-4 text-left transition',
                       active
                         ? 'border-orange-600 bg-orange-50/70 ring-2 ring-orange-500/20 dark:bg-orange-950/30'
-                        : 'border-stone-200 dark:border-stone-800'
+                        : 'border-stone-200 hover:border-stone-300 dark:border-stone-800'
                     )}
                   >
-                    <Icon className="h-5 w-5 text-orange-600" />
-                    <span className="text-xs font-bold">{opt.label}</span>
+                    <Icon className="mt-0.5 h-5 w-5 shrink-0 text-orange-600" />
+                    <div>
+                      <span className="block text-xs font-bold text-stone-900 dark:text-white">
+                        {opt.label}
+                      </span>
+                      <span className="mt-0.5 block text-[11px] text-stone-500">{opt.hint}</span>
+                    </div>
                   </button>
                 );
               })}

@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { Inventory } from '../models/Inventory';
 import { Order, type IOrderItemSnapshot } from '../models/Order';
 import { Payment } from '../models/Payment';
@@ -70,8 +71,11 @@ export const orderService = {
       let resolvedName = item.name;
       let customSummary = item.customSummary;
 
-      if (item.type === 'SIGNATURE' && item.pizzaId) {
-        const pizza = await Pizza.findById(item.pizzaId);
+      if (item.type === 'SIGNATURE') {
+        const pizza =
+          item.pizzaId && mongoose.isValidObjectId(item.pizzaId)
+            ? await Pizza.findById(item.pizzaId)
+            : await Pizza.findOne({ name: item.name });
         if (!pizza || !pizza.isAvailable) {
           throw new AppError(`Pizza "${item.name}" is currently unavailable.`, 400);
         }
@@ -96,7 +100,15 @@ export const orderService = {
           item.customConfig.cheeseId,
           ...item.customConfig.veggieIds,
           ...item.customConfig.meatIds,
-        ];
+        ].filter((id) => mongoose.isValidObjectId(id));
+
+        if (ids.length < 3) {
+          throw new AppError(
+            'Your custom pizza contains outdated items. Please remove it and rebuild in Pizza Studio.',
+            400
+          );
+        }
+
         const ingredients = await Inventory.find({ _id: { $in: ids } });
         const byId = new Map(ingredients.map((i) => [i.id, i]));
 

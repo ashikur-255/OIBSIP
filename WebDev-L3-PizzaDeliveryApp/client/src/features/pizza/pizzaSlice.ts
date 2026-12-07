@@ -148,6 +148,21 @@ const pizzaSlice = createSlice({
       })
       .addCase(fetchBuilderIngredientsThunk.fulfilled, (state, action) => {
         state.ingredients = action.payload;
+        const validIds = new Set(action.payload.map((i) => i.id));
+        if (!validIds.has(state.builder.baseId)) {
+          state.builder.baseId =
+            action.payload.find((i) => i.category === 'BASE' && i.stock > 0)?.id ?? '';
+        }
+        if (!validIds.has(state.builder.sauceId)) {
+          state.builder.sauceId =
+            action.payload.find((i) => i.category === 'SAUCE' && i.stock > 0)?.id ?? '';
+        }
+        if (!validIds.has(state.builder.cheeseId)) {
+          state.builder.cheeseId =
+            action.payload.find((i) => i.category === 'CHEESE' && i.stock > 0)?.id ?? '';
+        }
+        state.builder.veggieIds = state.builder.veggieIds.filter((id) => validIds.has(id));
+        state.builder.meatIds = state.builder.meatIds.filter((id) => validIds.has(id));
       })
       .addCase(createPizzaThunk.fulfilled, (state, action) => {
         state.pizzas.unshift(action.payload);

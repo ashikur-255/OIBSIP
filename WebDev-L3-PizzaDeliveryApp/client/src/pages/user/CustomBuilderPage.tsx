@@ -101,6 +101,8 @@ export function CustomBuilderPage() {
         baseId: selectedBase.id,
         sauceId: selectedSauce.id,
         cheeseId: selectedCheese.id,
+        veggieIds: selectedToppings.filter((t) => t.category === 'VEGGIE').map((t) => t.id),
+        meatIds: selectedToppings.filter((t) => t.category === 'MEAT').map((t) => t.id),
       },
       customSummary: {
         baseName: selectedBase.name,
